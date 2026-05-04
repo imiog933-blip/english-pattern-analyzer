@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수능 영어 패턴 분석기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#534AB7;--accent2:#E24B4A;--accent3:#1D9E75;--amber:#BA7517;
+  --bg:#ffffff;--bg2:#f5f5f3;--bg3:#ebebea;
+  --text:#1a1a18;--text2:#6b6b66;--border:rgba(0,0,0,0.1);
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1a1a18;--bg2:#242422;--bg3:#2e2e2b;--text:#e8e8e2;--text2:#9c9a90;--border:rgba(255,255,255,0.1);}
+}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s}
+
+/* HEADER */
+.site-header{
+  background:var(--bg);border-bottom:0.5px solid var(--border);
+  padding:16px 24px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-badge{
+  background:var(--accent);color:#fff;font-size:10px;font-weight:700;
+  letter-spacing:1.5px;padding:4px 10px;border-radius:20px;
+  font-family:'Space Mono',monospace;
+}
+.logo-text{font-size:15px;font-weight:700;color:var(--text)}
+
+.api-toggle{
+  background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;
+  padding:6px 12px;font-size:12px;color:var(--text2);cursor:pointer;
+  font-family:'Noto Sans KR',sans-serif;transition:background .2s;
+}
+.api-toggle:hover{background:var(--bg3)}
+
+/* API KEY PANEL */
+.api-panel{
+  display:none;background:var(--bg2);border-bottom:0.5px solid var(--border);
+  padding:16px 24px;
+}
+.api-panel.show{display:block}
+.api-row{display:flex;gap:8px;align-items:center;max-width:700px;margin:0 auto}
+.api-label{font-size:12px;color:var(--text2);white-space:nowrap;font-weight:500}
+.api-input{
+  flex:1;background:var(--bg);border:0.5px solid var(--border);border-radius:8px;
+  padding:8px 12px;font-size:13px;font-family:'Space Mono',monospace;color:var(--text);
+}
+.api-input:focus{outline:none;border-color:var(--accent)}
+.api-save{
+  background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:8px 16px;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;
+  font-weight:500;white-space:nowrap;
+}
+.api-note{font-size:11px;color:var(--text2);margin-top:8px;max-width:700px;margin-left:auto;margin-right:auto}
+
+/* MAIN */
+.main{max-width:740px;margin:0 auto;padding:32px 24px 60px}
+
+.hero{margin-bottom:32px;text-align:center}
+.hero h1{font-size:28px;font-weight:700;line-height:1.3;margin-bottom:8px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:14px;color:var(--text2);line-height:1.7}
+
+/* INPUT */
+.card{background:var(--bg2);border:0.5px solid var(--border);border-radius:16px;padding:20px 22px;margin-bottom:16px}
+.card-label{font-size:11px;font-weight:700;letter-spacing:1.2px;color:var(--text2);margin-bottom:10px;font-family:'Space Mono',monospace}
+
+textarea{
+  width:100%;min-height:160px;background:var(--bg);border:0.5px solid var(--border);
+  border-radius:10px;padding:14px 16px;font-size:14px;
+  font-family:'Noto Sans KR',sans-serif;color:var(--text);resize:vertical;line-height:1.8;
+  transition:border-color .2s;
+}
+textarea:focus{outline:none;border-color:var(--accent)}
+textarea::placeholder{color:var(--text2);opacity:.6}
+
+.char-count{font-size:11px;color:var(--text2);text-align:right;margin-top:5px}
+
+.btn-row{display:flex;gap:8px;margin-top:12px}
+.btn-main{
+  flex:1;background:var(--accent);color:#fff;border:none;border-radius:10px;
+  padding:14px 20px;font-size:15px;font-weight:700;
+  font-family:'Noto Sans KR',sans-serif;cursor:pointer;
+  transition:opacity .2s,transform .1s;
+}
+.btn-main:hover{opacity:.88}
+.btn-main:active{transform:scale(.98)}
+.btn-main:disabled{opacity:.35;cursor:not-allowed}
+.btn-sub{
+  background:var(--bg);border:0.5px solid var(--border);border-radius:10px;
+  padding:14px 16px;font-size:13px;color:var(--text2);
+  font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:background .2s;
+}
+.btn-sub:hover{background:var(--bg3)}
+
+/* EXAMPLES */
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ex-btn{
+  background:var(--bg);border:0.5px solid var(--border);border-radius:20px;
+  padding:5px 12px;font-size:12px;color:var(--text2);cursor:pointer;
+  transition:all .2s;font-family:'Noto Sans KR',sans-serif;
+}
+.ex-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* LOADING */
+.loading{display:none;text-align:center;padding:40px 0}
+.loading.show{display:block}
+.spinner{width:36px;height:36px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:var(--text2)}
+
+/* RESULT */
+.result{display:none}
+.result.show{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* PATTERN CARDS */
+.pattern-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media(max-width:500px){.pattern-cards{grid-template-columns:1fr}}
+
+.pattern-card{border-radius:14px;padding:18px 20px}
+.pattern-card.primary{background:var(--accent);color:#fff}
+.pattern-card.secondary{background:var(--bg2);border:0.5px solid var(--border)}
+.pc-label{font-size:10px;font-weight:700;letter-spacing:1.2px;opacity:.7;margin-bottom:6px;font-family:'Space Mono',monospace}
+.pc-num{font-size:36px;font-weight:700;font-family:'Space Mono',monospace;line-height:1;margin-bottom:6px}
+.pc-name{font-size:15px;font-weight:700;line-height:1.3}
+.pc-flow{font-size:12px;opacity:.75;margin-top:5px}
+.pattern-card.secondary .pc-num{color:var(--accent)}
+.pattern-card.secondary .pc-name{color:var(--text)}
+.pattern-card.secondary .pc-flow{color:var(--text2)}
+
+/* SECTIONS */
+.section{background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+.section-title{
+  font-size:10px;font-weight:700;letter-spacing:1.3px;color:var(--text2);
+  margin-bottom:14px;font-family:'Space Mono',monospace;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::after{content:'';flex:1;height:0.5px;background:var(--border)}
+
+/* FLOW STEPS */
+.flow-step{display:flex;gap:14px;padding-bottom:16px;position:relative}
+.flow-step:last-child{padding-bottom:0}
+.flow-step:last-child .step-line{display:none}
+.step-left{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.step-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;font-family:'Space Mono',monospace;flex-shrink:0}
+.step-line{width:1px;flex:1;background:var(--border);margin:4px 0;min-height:12px}
+.step-content{padding-top:4px;flex:1}
+.step-tag{font-size:10px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:5px}
+.step-text{font-size:13px;color:var(--text);line-height:1.7}
+.step-quote{font-size:12px;color:var(--text2);font-style:italic;margin-top:4px;padding-left:10px;border-left:2px solid var(--border);line-height:1.6}
+
+/* SIGNALS */
+.signals{display:flex;flex-wrap:wrap;gap:7px}
+.signal-chip{font-size:12px;padding:4px 11px;border-radius:20px;font-family:'Space Mono',monospace;cursor:default}
+.signal-chip.key{background:rgba(83,74,183,.12);color:var(--accent)}
+.signal-chip.warn{background:rgba(226,75,74,.1);color:var(--accent2)}
+.signal-chip.ok{background:rgba(29,158,117,.1);color:var(--accent3)}
+
+/* PRINCIPLES */
+.principles{display:flex;flex-direction:column;gap:10px}
+.principle{display:flex;gap:12px;align-items:flex-start}
+.p-num{
+  width:24px;height:24px;border-radius:7px;background:var(--accent);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;font-family:'Space Mono',monospace;flex-shrink:0;margin-top:2px;
+}
+.p-text{font-size:14px;color:var(--text);line-height:1.7}
+.p-text strong{color:var(--accent);font-weight:700}
+
+/* SCORE */
+.score-bar-wrap{margin-bottom:10px}
+.score-label{display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:5px}
+.score-bar{height:7px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.score-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+
+/* TIP BOX */
+.tip-box{
+  background:rgba(83,74,183,.07);border:0.5px solid rgba(83,74,183,.2);
+  border-radius:12px;padding:16px 18px;margin-top:4px;
+}
+.tip-title{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--accent);margin-bottom:8px;font-family:'Space Mono',monospace}
+.tip-text{font-size:13px;color:var(--text);line-height:1.8}
+.tip-reason{font-size:12px;color:var(--text2);margin-top:8px;line-height:1.6}
+
+/* NO API */
+.no-api{text-align:center;padding:30px 20px;color:var(--text2)}
+.no-api-icon{font-size:36px;margin-bottom:12px}
+.no-api h3{font-size:16px;color:var(--text);margin-bottom:8px}
+.no-api p{font-size:13px;line-height:1.7}
+.no-api a{color:var(--accent);text-decoration:none;font-weight:500}
+
+/* HISTORY */
+.history-wrap{margin-top:24px}
+.history-title{font-size:12px;color:var(--text2);font-weight:500;margin-bottom:10px}
+.history-list{display:flex;flex-direction:column;gap:6px}
+.history-item{
+  background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;
+  padding:10px 14px;cursor:pointer;transition:border-color .2s;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.history-item:hover{border-color:var(--accent)}
+.hi-left{flex:1;min-width:0}
+.hi-pattern{font-size:11px;color:var(--accent);font-weight:700;margin-bottom:2px;font-family:'Space Mono',monospace}
+.hi-text{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi-del{font-size:16px;color:var(--text2);padding:0 4px;opacity:.5}
+.hi-del:hover{opacity:1;color:var(--accent2)}
+
+/* PATTERN LIST */
+.pattern-list-wrap{margin-top:8px}
+.pl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media(max-width:500px){.pl-grid{grid-template-columns:repeat(2,1fr)}}
+.pl-item{
+  background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;
+  padding:8px 10px;font-size:11px;line-height:1.5;cursor:default;
+}
+.pl-num{font-family:'Space Mono',monospace;font-weight:700;color:var(--accent);display:block}
+.pl-name{color:var(--text);display:block;font-weight:500}
+.pl-cat{color:var(--text2);display:block;font-size:10px}
+
+/* FOOTER */
+footer{text-align:center;padding:24px;font-size:12px;color:var(--text2);border-top:0.5px solid var(--border)}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="logo">
+    <div class="logo-badge">✦ AI</div>
+    <div class="logo-text">수능 영어 패턴 분석기</div>
+  </div>
+  <button class="api-toggle" onclick="toggleApiPanel()">🔑 API 키 설정</button>
+</header>
+
+<!-- API KEY PANEL -->
+<div class="api-panel" id="apiPanel">
+  <div class="api-row">
+    <span class="api-label">Anthropic API Key</span>
+    <input type="password" class="api-input" id="apiKeyInput" placeholder="sk-ant-api03-...">
+    <button class="api-save" onclick="saveApiKey()">저장</button>
+  </div>
+  <div class="api-note">
+    🔒 API 키는 이 기기의 브라우저에만 저장됩니다. 서버로 전송되지 않습니다.
+    API 키는 <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>에서 발급받을 수 있습니다.
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+
+  <div class="hero">
+    <h1>영어 지문을 입력하면<br><span>15가지 패턴</span>으로 분석합니다</h1>
+    <p>논리 흐름 · 핵심 신호어 · 절대 원칙까지<br>수업 현장에서 바로 활용할 수 있습니다</p>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-label">ENGLISH PASSAGE</div>
+    <textarea id="passage" placeholder="분석할 영어 지문을 여기에 붙여넣으세요.
+
+예시:
+The arrival of the Industrial Age changed the relationship among time, labor, and capital. Factories could produce around the clock, and they could do so with greater speed and volume than ever before..." oninput="updateCount()"></textarea>
+    <div class="char-count" id="charCount">0자</div>
+
+    <div style="margin-top:10px">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:6px">예시 지문 빠르게 불러오기</div>
+      <div class="examples">
+        <button class="ex-btn" onclick="loadExample(0)">산업화·노동</button>
+        <button class="ex-btn" onclick="loadExample(1)">감정이해·집단</button>
+        <button class="ex-btn" onclick="loadExample(2)">통념·반박</button>
+        <button class="ex-btn" onclick="loadExample(3)">원인·결과</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-main" id="analyzeBtn" onclick="analyze()">✦ 패턴 분석하기</button>
+      <button class="btn-sub" onclick="clearAll()">초기화</button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">지문 구조 분석 중...</div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result" id="result">
+    <div class="pattern-cards" id="patternCards"></div>
+    <div class="section" id="flowSection">
+      <div class="section-title">논리 흐름 분석</div>
+      <div id="flowSteps"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">핵심 신호어</div>
+      <div class="signals" id="signals"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">절대 원칙 3가지</div>
+      <div class="principles" id="principles"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">패턴 일치도</div>
+      <div id="scores"></div>
+    </div>
+    <div class="tip-box" id="tipBox"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history-wrap" id="historyWrap" style="display:none">
+    <div class="history-title">📋 최근 분석 기록</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <!-- PATTERN REFERENCE -->
+  <div class="card" style="margin-top:32px">
+    <div class="card-label">15가지 패턴 참고표</div>
+    <div class="pl-grid" id="patternRef"></div>
+  </div>
+
+</main>
+
+<footer>
+  수능 영어 패턴 분석기 · Powered by Claude AI<br>
+  <span style="font-size:11px">API 키는 브라우저 로컬에만 저장됩니다</span>
+</footer>
+
+<script>
+// ─── PATTERNS ───────────────────────────────────────────────
+const PATTERNS = {
+  1:{name:'문제 제기 → 해결책',flow:'❗문제/긴장 → ✅해결/대안',cat:'문제-해결형'},
+  2:{name:'주장 → 구체 근거',flow:'💬주장 → 📌증거/연구/예시',cat:'근거-예시형'},
+  3:{name:'통념 → 반박/전환',flow:'🔄통념 → ⚡But → 진실',cat:'대조-전환형'},
+  4:{name:'넓음↔좁음 (G↔S)',flow:'🔭줌인(G→S) 또는 줌아웃(S→G)',cat:'확장-심화형'},
+  5:{name:'원인 → 결과 연쇄',flow:'⚙️A→B→C 도미노 논리',cat:'논리-인과형'},
+  6:{name:'A vs B 비교 대조',flow:'📊A특성 → B특성 → 차이',cat:'대조-전환형'},
+  7:{name:'문제 심화 → 진짜 조건',flow:'❗문제→❓왜안됨→💡진짜조건',cat:'문제-해결형'},
+  8:{name:'현상 관찰 → 메커니즘',flow:'👁관찰 사실 → 🔧작동 원리',cat:'근거-예시형'},
+  9:{name:'정의 → 세부 분류',flow:'📖개념 정의 → 🗂하위 유형',cat:'확장-심화형'},
+  10:{name:'역설 → 해소',flow:'🤔모순처럼 보임 → 💡실은 이런 이유',cat:'논리-인과형'},
+  11:{name:'과거/전통 vs 현재',flow:'⏮과거 방식 → ⏭현재 변화',cat:'대조-전환형'},
+  12:{name:'개인 → 사회/집단 확장',flow:'👤개인 사례 → 👥집단/사회',cat:'확장-심화형'},
+  13:{name:'조건 → 논리적 결론',flow:'📐If A → then B → therefore C',cat:'논리-인과형'},
+  14:{name:'비판/한계 → 대안',flow:'🚫기존 비판 → ✨더 나은 대안',cat:'문제-해결형'},
+  15:{name:'빈칸 — 앞뒤 맥락 압축',flow:'🔍앞 문맥 → __ → 뒷문맥',cat:'근거-예시형'},
+};
+
+const EXAMPLES = [
+  `The arrival of the Industrial Age changed the relationship among time, labor, and capital. Factories could produce around the clock, and they could do so with greater speed and volume than ever before. A machine that runs twelve hours a day will produce more widgets than one that runs for only eight hours per day. As such, at many factories, the workday is divided into eight-hour shifts, so that there will always be people on hand to keep the widget machines humming. Industrialization raised the potential value of every single work hour — the more hours you worked, the more widgets you produced, and the more money you made — and thus wages became tied to effort and production. Labor, previously guided by harvest cycles, became clock-oriented, and society started to reorganize around new principles of productivity.`,
+  `The ability to understand emotions — to have a diverse emotion vocabulary and to understand the causes and consequences of emotion — is particularly relevant in group settings. Individuals who are skilled in this domain are able to express emotions, feelings and moods accurately and thus, may facilitate clear communication between co-workers. Furthermore, they may be more likely to act in ways that accommodate their own needs as well as the needs of others. In a group conflict situation, for example, a member with a strong ability to understand emotion will be able to express how he feels about the problem and why he feels this way. He also should be able to take the perspective of the other group members and understand why they are reacting in a certain manner.`,
+  `We almost universally accept that playing video games is at best a pleasant break from a student's learning and more often what prevents a student from accomplishing their goals. Games catch and hold attention in a way that few things can. And yet once they have our focus, they rarely seem to offer anything meaningful to help students grow in their lives outside the games. While this may be true for many games, we are too easily ignoring a valuable tool that could be used to enhance productivity instead of derailing it. Rather, it is desirable that we develop games that connect to the learning outcomes we want for our students.`,
+  `The potential for market enforcement is greater when contracting parties have developed reputational capital that can be devalued when contracts are violated. Farmers and landowners develop reputations for honesty, fairness, producing high yields, and consistently demonstrating that they are good at what they do. In small, close-knit farming communities, reputations are well known. Over time landowners indirectly monitor farmers by observing the reported output, the general quality of the soil, and any unusual or extreme behavior. Those farmers and landowners who attempt to gain at each other's expense will find that others may refuse to deal with them in the future.`,
+];
+
+// ─── API KEY ─────────────────────────────────────────────────
+function getApiKey(){ return localStorage.getItem('anthropic_api_key') || ''; }
+function saveApiKey(){
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if(!k){ alert('API 키를 입력해주세요.'); return; }
+  if(!k.startsWith('sk-ant')){ alert('올바른 Anthropic API 키를 입력해주세요. (sk-ant-로 시작)'); return; }
+  localStorage.setItem('anthropic_api_key', k);
+  document.getElementById('apiPanel').classList.remove('show');
+  alert('✅ API 키가 저장되었습니다!');
+}
+function toggleApiPanel(){
+  const p = document.getElementById('apiPanel');
+  p.classList.toggle('show');
+  if(p.classList.contains('show')){
+    const k = getApiKey();
+    if(k) document.getElementById('apiKeyInput').value = k;
+    document.getElementById('apiKeyInput').focus();
+  }
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────
+function updateCount(){
+  const t = document.getElementById('passage').value;
+  document.getElementById('charCount').textContent = t.length + '자';
+}
+function loadExample(i){ document.getElementById('passage').value = EXAMPLES[i]; updateCount(); }
+function clearAll(){
+  document.getElementById('passage').value = '';
+  updateCount();
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('loading').classList.remove('show');
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────
+function getHistory(){ try{ return JSON.parse(localStorage.getItem('analysis_history') || '[]'); }catch(e){ return []; } }
+function saveHistory(entry){
+  let h = getHistory();
+  h.unshift(entry);
+  if(h.length > 10) h = h.slice(0,10);
+  localStorage.setItem('analysis_history', JSON.stringify(h));
+  renderHistory();
+}
+function renderHistory(){
+  const h = getHistory();
+  const wrap = document.getElementById('historyWrap');
+  const list = document.getElementById('historyList');
+  if(!h.length){ wrap.style.display='none'; return; }
+  wrap.style.display='block';
+  list.innerHTML = h.map((item,i) => `
+    <div class="history-item" onclick="loadHistory(${i})">
+      <div class="hi-left">
+        <div class="hi-pattern">#${item.p1} ${PATTERNS[item.p1]?.name || ''} ${item.p2 ? ' + #'+item.p2 : ''}</div>
+        <div class="hi-text">${item.text}</div>
+      </div>
+      <span class="hi-del" onclick="deleteHistory(event,${i})">✕</span>
+    </div>`).join('');
+}
+function loadHistory(i){
+  const item = getHistory()[i];
+  if(!item) return;
+  document.getElementById('passage').value = item.passage;
+  updateCount();
+  renderResult(item.result);
+}
+function deleteHistory(e,i){
+  e.stopPropagation();
+  let h = getHistory(); h.splice(i,1);
+  localStorage.setItem('analysis_history', JSON.stringify(h));
+  renderHistory();
+}
+
+// ─── LOADING MESSAGES ───────────────────────────────────────
+const loadMsgs = ['지문 구조 분석 중...','신호어 탐색 중...','패턴 매칭 중...','논리 흐름 추적 중...','결과 정리 중...'];
+let msgIdx=0, msgTimer=null;
+function startLoadingMsg(){
+  msgIdx=0;
+  document.getElementById('loadingText').textContent = loadMsgs[0];
+  msgTimer = setInterval(()=>{
+    msgIdx=(msgIdx+1)%loadMsgs.length;
+    document.getElementById('loadingText').textContent = loadMsgs[msgIdx];
+  }, 900);
+}
+function stopLoadingMsg(){ clearInterval(msgTimer); }
+
+// ─── ANALYZE ─────────────────────────────────────────────────
+async function analyze(){
+  const text = document.getElementById('passage').value.trim();
+  if(!text || text.length < 30){ alert('지문을 입력해주세요 (최소 30자 이상)'); return; }
+
+  const apiKey = getApiKey();
+  if(!apiKey){
+    alert('먼저 API 키를 설정해주세요.\n우측 상단 "🔑 API 키 설정" 버튼을 클릭하세요.');
+    toggleApiPanel();
+    return;
+  }
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('loading').classList.add('show');
+  startLoadingMsg();
+
+  const prompt = `You are an expert Korean English teacher analyzing CSAT (수능) English passages for Korean high school students.
+
+Analyze this passage and respond ONLY in valid JSON with this exact structure:
+{
+  "primary_pattern": <number 1-15>,
+  "secondary_pattern": <number 1-15 or null>,
+  "pattern_reason": "<why this pattern in Korean, 2-3 sentences>",
+  "flow_steps": [
+    {"step": 1, "type": "<G/S/Problem/Solution/Claim/Evidence/Contrast/Cause/Effect>", "tag": "<한글 태그 2-4자>", "text": "<Korean explanation of what this sentence/part does, 1-2 sentences>", "quote": "<exact English phrase from text, max 12 words>"},
+    ...max 6 steps
+  ],
+  "key_signals": [
+    {"word": "<signal word/phrase from text>", "type": "<key/warn/ok>", "meaning": "<Korean meaning 5-10자>"}
+  ],
+  "absolute_principles": [
+    "<Korean absolute principle #1 students must memorize>",
+    "<Korean absolute principle #2>",
+    "<Korean absolute principle #3>"
+  ],
+  "pattern_scores": {
+    "primary": <60-99>,
+    "secondary": <20-60 or 0 if null>
+  },
+  "teaching_tip": "<Korean teaching tip 2-3 sentences with specific exam strategy>"
+}
+
+Passage:
+${text}
+
+Rules:
+- flow_steps: show logical progression, max 6 steps, each step should show HOW sentences connect
+- key_signals: find ACTUAL words from the text that signal the pattern
+- absolute_principles: write as definitive rules starting with action verbs (예: "~가 나오면 반드시 ~을 확인하라")
+- teaching_tip: focus on how to use this pattern to answer exam questions faster
+- Respond with ONLY the JSON object, no markdown backticks, no extra text`;
+
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1200,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+
+    if(!res.ok){
+      const err = await res.json();
+      throw new Error(err.error?.message || 'API 오류');
+    }
+
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const cleaned = raw.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(cleaned);
+
+    stopLoadingMsg();
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('analyzeBtn').disabled = false;
+
+    saveHistory({
+      p1: parsed.primary_pattern,
+      p2: parsed.secondary_pattern,
+      text: text.slice(0,60)+'...',
+      passage: text,
+      result: parsed
+    });
+
+    renderResult(parsed);
+
+  }catch(e){
+    stopLoadingMsg();
+    document.getElementById('loading').classList.remove('show');
+    document.getElementById('analyzeBtn').disabled = false;
+    if(e.message.includes('401')){ alert('API 키가 올바르지 않습니다. 다시 확인해주세요.'); toggleApiPanel(); }
+    else if(e.message.includes('429')){ alert('요청이 너무 많습니다. 잠시 후 다시 시도해주세요.'); }
+    else{ alert('오류: ' + e.message); }
+    console.error(e);
+  }
+}
+
+// ─── RENDER RESULT ───────────────────────────────────────────
+function renderResult(d){
+  const pp = PATTERNS[d.primary_pattern] || PATTERNS[1];
+  const sp = d.secondary_pattern ? PATTERNS[d.secondary_pattern] : null;
+
+  // Pattern cards
+  let cards = `
+    <div class="pattern-card primary">
+      <div class="pc-label">PRIMARY PATTERN</div>
+      <div class="pc-num">#${d.primary_pattern}</div>
+      <div class="pc-name">${pp.name}</div>
+      <div class="pc-flow">${pp.flow}</div>
+    </div>`;
+  if(sp){
+    cards += `
+    <div class="pattern-card secondary">
+      <div class="pc-label">SECONDARY PATTERN</div>
+      <div class="pc-num">#${d.secondary_pattern}</div>
+      <div class="pc-name">${sp.name}</div>
+      <div class="pc-flow">${sp.flow}</div>
+    </div>`;
+  }
+  document.getElementById('patternCards').innerHTML = cards;
+
+  // Flow steps
+  const cols=['#534AB7','#185FA5','#BA7517','#3B6D11','#A32D2D','#0F6E56'];
+  let flowHtml='';
+  (d.flow_steps||[]).forEach((s,i)=>{
+    const c=cols[i%cols.length];
+    flowHtml+=`
+      <div class="flow-step">
+        <div class="step-left">
+          <div class="step-dot" style="background:${c}20;color:${c}">${s.step}</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step-content">
+          <span class="step-tag" style="background:${c}15;color:${c}">${s.tag}</span>
+          <div class="step-text">${s.text}</div>
+          ${s.quote?`<div class="step-quote">"${s.quote}"</div>`:''}
+        </div>
+      </div>`;
+  });
+  document.getElementById('flowSteps').innerHTML = flowHtml;
+
+  // Signals
+  let sigHtml='';
+  (d.key_signals||[]).forEach(s=>{
+    sigHtml+=`<div class="signal-chip ${s.type}" title="${s.meaning}">${s.word}</div>`;
+  });
+  document.getElementById('signals').innerHTML = sigHtml;
+
+  // Principles
+  let prinHtml='';
+  (d.absolute_principles||[]).forEach((p,i)=>{
+    prinHtml+=`
+      <div class="principle">
+        <div class="p-num">${i+1}</div>
+        <div class="p-text">${p}</div>
+      </div>`;
+  });
+  document.getElementById('principles').innerHTML = prinHtml;
+
+  // Scores
+  let scoreHtml=`
+    <div class="score-bar-wrap">
+      <div class="score-label"><span>#${d.primary_pattern} ${pp.name}</span><span style="font-weight:700;color:var(--accent)">${d.pattern_scores.primary}%</span></div>
+      <div class="score-bar"><div class="score-fill" style="width:0%;background:var(--accent)" data-target="${d.pattern_scores.primary}"></div></div>
+    </div>`;
+  if(sp && d.pattern_scores.secondary>0){
+    scoreHtml+=`
+    <div class="score-bar-wrap">
+      <div class="score-label"><span>#${d.secondary_pattern} ${sp.name}</span><span style="font-weight:700;color:var(--accent2)">${d.pattern_scores.secondary}%</span></div>
+      <div class="score-bar"><div class="score-fill" style="width:0%;background:var(--accent2)" data-target="${d.pattern_scores.secondary}"></div></div>
+    </div>`;
+  }
+  document.getElementById('scores').innerHTML = scoreHtml;
+
+  // Tip
+  document.getElementById('tipBox').innerHTML=`
+    <div class="tip-title">💡 수업 & 시험 전략</div>
+    <div class="tip-text">${d.teaching_tip}</div>
+    <div class="tip-reason">${d.pattern_reason}</div>`;
+
+  document.getElementById('result').classList.add('show');
+  setTimeout(()=>{
+    document.querySelectorAll('.score-fill').forEach(el=>{
+      el.style.width = el.dataset.target+'%';
+    });
+  },200);
+
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ─── PATTERN REFERENCE ──────────────────────────────────────
+function renderPatternRef(){
+  const el = document.getElementById('patternRef');
+  el.innerHTML = Object.entries(PATTERNS).map(([n,p])=>`
+    <div class="pl-item">
+      <span class="pl-num">#${n}</span>
+      <span class="pl-name">${p.name}</span>
+      <span class="pl-cat">${p.cat}</span>
+    </div>`).join('');
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+renderPatternRef();
+renderHistory();
+updateCount();
+
+// Enter key shortcut (Ctrl+Enter)
+document.getElementById('passage').addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey) && e.key==='Enter') analyze();
+});
+</script>
+</body>
+</html>
